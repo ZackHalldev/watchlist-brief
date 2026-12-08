@@ -2,7 +2,7 @@
 
 A daily brief on the AI sector, posted to Discord before the market opens.
 
-Every weekday at 7:47am ET, a GitHub Actions job pulls prices, trend data and headlines for the 15 stocks of the center of the AI trade. Claude writes a short brief on whether the AI trade got more or less stressed and why, then it lands in a Discord channel.
+Every weekday at 7:47am ET, a GitHub Actions job pulls prices, trend data and headlines for the 15 stocks at the center of the AI trade. Claude writes a short brief on whether the AI trade got more or less stressed and why, then it lands in a Discord channel.
 
 ![Sample brief](docs/sample-brief.png)
 
