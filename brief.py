@@ -4,6 +4,7 @@ import anthropic
 from dotenv import load_dotenv
 
 from market import TICKERS, get_metrics, get_news, get_quote
+from notify import post_to_discord
 
 load_dotenv()
 
@@ -97,10 +98,13 @@ def write_brief(market_table, headlines, days_back):
 
 
 if __name__ == "__main__":
-    days_back = 3 if date.today().weekday() == 0 else 1
+    today = date.today()
+    days_back = 3 if today.weekday() == 0 else 1
     table = build_market_table()
     print(table)
     headlines = build_headlines(days_back)
+    brief = write_brief(table, headlines, days_back)
     print("\n---\n")
-    print(write_brief(table, headlines, days_back))
-    print(f"\n({len(headlines)} headlines fed in)")
+    print(brief)
+    post_to_discord(f"**AI Brief: {today:%b} {today.day}**\n\n{brief}")
+    print(f"\n({len(headlines)} headlines fed in, posted to Discord)")
