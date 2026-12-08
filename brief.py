@@ -3,38 +3,61 @@ from datetime import date
 import anthropic
 from dotenv import load_dotenv
 
-from market import TICKERS, get_news, get_quote
+from market import TICKERS, get_metrics, get_news, get_quote
 
 load_dotenv()
 
-SYSTEM_PROMPT = """You write a short daily brief on AI stocks for one reader who follows the AI trade closely. It answers one question: did the AI trade get more stressed or less stressed today, and why?
+SYSTEM_PROMPT = """You write a short daily brief on AI stocks for one reader who follows the AI trade closely. It answers one question: did the AI trade get more stressed or less stressed, and why?
 
 Format:
-Today: one sentence. Call it a quiet day, a relief day or a stress day, and give the main reason.
-What happened: 0 to 3 bullets. Each bullet names a ticker and ties its move to a specific headline. Skip any move that no headline explains.
-Scoreboard: one line per layer with its average move, copied from the data.
+Today: one sentence. Call it a quiet day, a relief day or a stress day and give the main reason. If no headline explains the main move, say there was no clear catalyst.
+Where the stress is: one sentence comparing how far each layer sits below its 52-week high.
+What happened: 0 to 3 bullets on the biggest movers. Each bullet ties a move to a specific headline. Skip any move that no headline explains.
+Scoreboard: one line per layer with its averages for today, 5 days and distance below the 52-week high, copied from the data.
 
 Rules:
-- Use only the prices and headlines given. Never invent a reason for a move.
+- Use only the numbers and headlines given. Never invent a reason for a move.
+- Treat a 5-day average between -1% and +1% as flat, not a trend.
+- Never mention that a headline's numbers differ from the price data.
 - Ignore headlines that are opinion pieces, stock picks or generic market recaps.
-- On a quiet day (no layer average beyond 1.5% either way and no material headline), write only the Today line and the Scoreboard.
-- Plain language, no hype, no buy or sell advice. Under 150 words."""
+- On a quiet day (no layer's today average beyond 1.5% either way and no material headline), write only the Today line, the stress line and the Scoreboard.
+- Plain language, no hype, no buy or sell advice. Under 170 words."""
+
+
+def average(values):
+    values = [v for v in values if v is not None]
+    return sum(values) / len(values) if values else None
+
+
+def pct(value):
+    return "n/a" if value is None else f"{value:+.1f}%"
 
 
 def build_market_table():
     lines = []
     for layer, symbols in TICKERS.items():
         lines.append(f"{layer}:")
-        changes = []
+        today, five_day, below_high = [], [], []
         for symbol in symbols:
             quote = get_quote(symbol)
             if quote is None:
                 lines.append(f"  {symbol}: no data")
                 continue
-            changes.append(quote["change_pct"])
-            lines.append(f"  {symbol}: {quote['price']:.2f} ({quote['change_pct']:+.2f}%)")
-        if changes:
-            lines.append(f"  Layer average: {sum(changes) / len(changes):+.2f}%")
+            metrics = get_metrics(symbol)
+            off_high = None
+            if metrics["high_52w"]:
+                off_high = (quote["price"] / metrics["high_52w"] - 1) * 100
+            today.append(quote["change_pct"])
+            five_day.append(metrics["return_5d"])
+            below_high.append(off_high)
+            lines.append(
+                f"  {symbol}: {quote['price']:.2f} | today {pct(quote['change_pct'])}"
+                f" | 5d {pct(metrics['return_5d'])} | vs 52w high {pct(off_high)}"
+            )
+        lines.append(
+            f"  Layer average: today {pct(average(today))}"
+            f" | 5d {pct(average(five_day))} | vs 52w high {pct(average(below_high))}"
+        )
     return "\n".join(lines)
 
 
@@ -72,9 +95,12 @@ def write_brief(market_table, headlines, days_back):
         raise RuntimeError(f"Claude returned no text (stop_reason: {message.stop_reason})")
     return text
 
+
 if __name__ == "__main__":
     days_back = 3 if date.today().weekday() == 0 else 1
     table = build_market_table()
+    print(table)
     headlines = build_headlines(days_back)
+    print("\n---\n")
     print(write_brief(table, headlines, days_back))
     print(f"\n({len(headlines)} headlines fed in)")

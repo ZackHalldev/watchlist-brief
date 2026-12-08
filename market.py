@@ -16,36 +16,43 @@ TICKERS = {
 JUNK_PHRASES = [
     "stocks to buy", "stock to buy", "should you", "better buy",
     "prediction:", "millionaire", "no-brainer", "forever",
-]
+]# Finnhub's 52-week high for TSM doesn't match the US share price (looks like Taiwan dollar data).
+SKIP_52W_HIGH = {"TSM"}
 
 
-def get_quote(symbol):
+def finnhub(path, params):
     response = requests.get(
-        "https://finnhub.io/api/v1/quote",
-        params={"symbol": symbol, "token": os.environ["FINNHUB_API_KEY"]},
+        f"https://finnhub.io/api/v1/{path}",
+        params={**params, "token": os.environ["FINNHUB_API_KEY"]},
         timeout=10,
     )
     response.raise_for_status()
-    data = response.json()
+    return response.json()
+
+
+def get_quote(symbol):
+    data = finnhub("quote", {"symbol": symbol})
     if not data.get("c"):
         return None
     return {"symbol": symbol, "price": data["c"], "change_pct": data["dp"]}
 
 
+def get_metrics(symbol):
+    metric = finnhub("stock/metric", {"symbol": symbol, "metric": "all"}).get("metric", {})
+    return {
+        "high_52w": None if symbol in SKIP_52W_HIGH else metric.get("52WeekHigh"),
+        "return_5d": metric.get("5DayPriceReturnDaily"),
+    }
+
+
 def get_news(symbol, days_back=1, limit=5):
     today = date.today()
-    response = requests.get(
-        "https://finnhub.io/api/v1/company-news",
-        params={
-            "symbol": symbol,
-            "from": (today - timedelta(days=days_back)).isoformat(),
-            "to": today.isoformat(),
-            "token": os.environ["FINNHUB_API_KEY"],
-        },
-        timeout=10,
-    )
-    response.raise_for_status()
-    articles = sorted(response.json(), key=lambda a: a["datetime"], reverse=True)
+    articles = finnhub("company-news", {
+        "symbol": symbol,
+        "from": (today - timedelta(days=days_back)).isoformat(),
+        "to": today.isoformat(),
+    })
+    articles.sort(key=lambda a: a["datetime"], reverse=True)
     headlines = []
     for article in articles:
         headline = article["headline"].strip()
