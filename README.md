@@ -29,7 +29,7 @@ All math happens in Python. Claude only writes.
 ## Run it locally
 
 ```
-git clone https://github.com/ZHcode-max/watchlist-brief.git
+git clone https://github.com/ZackHalldev/watchlist-brief.git
 cd watchlist-brief
 python -m venv .venv
 .venv\Scripts\Activate.ps1
