@@ -17,12 +17,14 @@ What happened: 0 to 3 bullets on the biggest movers. Each bullet ties a move to 
 Scoreboard: one line per layer with its averages for today, 5 days and distance below the 52-week high, copied from the data.
 
 Rules:
+Rules:
 - Use only the numbers and headlines given. Never invent a reason for a move.
 - Treat a 5-day average between -1% and +1% as flat, not a trend.
 - Never mention that a headline's numbers differ from the price data.
 - Ignore headlines that are opinion pieces, stock picks or generic market recaps.
 - On a quiet day (no layer's today average beyond 1.5% either way and no material headline), write only the Today line, the stress line and the Scoreboard.
-- Plain language, no hype, no buy or sell advice. Under 170 words."""
+- Plain language, no hype, no buy or sell advice. Under 170 words.
+- Format for Discord: bold labels and "-" bullets only. No tables, no headings."""
 
 
 def average(values):
