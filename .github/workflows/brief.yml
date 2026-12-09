@@ -2,7 +2,7 @@ name: Daily brief
 
 on:
   schedule:
-    - cron: "47 7 * * 1-5"
+      - cron: "23 13 * * 1-5"
       timezone: "America/Toronto"
   workflow_dispatch:
 
